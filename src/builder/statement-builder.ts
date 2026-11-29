@@ -1,9 +1,11 @@
 import { Builder } from './builder';
 import { SqlBuilder } from './sql-builder';
 import { DatabaseQueryOptions } from '../database';
+import { ColumnType } from '../column';
 
 export abstract class StatementBuilder extends Builder {
 	protected sql: SqlBuilder;
+	protected columnTypes: Record<ColumnType, string> = ColumnType;
 
 	public constructor() {
 		super();
@@ -13,6 +15,10 @@ export abstract class StatementBuilder extends Builder {
 
 	protected getSqlType(): typeof SqlBuilder {
 		return SqlBuilder;
+	}
+
+	public getColumnTypes(): Record<ColumnType, string> {
+		return this.columnTypes;
 	}
 
 	public override toDatabaseQuery(): DatabaseQueryOptions {

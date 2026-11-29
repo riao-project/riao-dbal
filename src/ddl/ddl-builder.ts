@@ -1,5 +1,5 @@
 import { StatementBuilder } from '../builder/statement-builder';
-import { BaseIntColumnOptions, ColumnOptions, ColumnType } from '../column';
+import { BaseIntColumnOptions, ColumnOptions } from '../column';
 import {
 	AddColumnsOptions,
 	AddForeignKeyOptions,
@@ -33,15 +33,10 @@ import {
 } from '../triggers';
 
 export class DataDefinitionBuilder extends StatementBuilder {
-	protected columnTypes = ColumnType;
 	protected queryBuilderType = DatabaseQueryBuilder;
 
 	public getQueryBuilder(): DatabaseQueryBuilder {
 		return new this.queryBuilderType();
-	}
-
-	public getColumnTypes(): typeof ColumnType {
-		return <any>this.columnTypes;
 	}
 
 	// ------------------------------------------------------------------------
