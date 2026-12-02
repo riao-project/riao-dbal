@@ -1,6 +1,6 @@
 import 'jasmine';
 import { User } from '../../sample-models/user';
-import { QueryRepository } from '../../../src';
+import { DatabaseQueryBuilder, QueryRepository } from '../../../src';
 import { times } from '../../../src/expression';
 import { TestDatabase } from '../../util/database';
 import { TestDatabaseDriver } from '../../util/driver';
@@ -16,6 +16,41 @@ async function mockDb(): Promise<{
 }
 
 describe('Query Repository', () => {
+	it('does not use a composite key as a single identifier', async () => {
+		const driver = new TestDatabaseDriver();
+		const repo = new QueryRepository({
+			table: 'example',
+			queryBuilderType: DatabaseQueryBuilder,
+		});
+		repo.init({
+			driver,
+			schema: {
+				tables: {
+					example: {
+						name: 'example',
+						type: 'table',
+						columns: {},
+						primaryKey: ['column1', 'column2'],
+					},
+				},
+			},
+		});
+
+		expect(repo.getIdentifier()).toBeNull();
+		await expectAsync(repo.findById(1)).toBeRejectedWithError(
+			'findById() Could not determine PK for table "example"'
+		);
+		await expectAsync(repo.insertOne({ record: { column1: 1 } }))
+			.toBeRejectedWithError(/insertOne\(\) cannot determine PK/);
+		await repo.insertOne({
+			record: { column1: 1, column2: 2 },
+			ignoreReturnId: true,
+		});
+		expect(driver.capturedSql).toEqual(
+			'INSERT INTO "example" ("column1", "column2") VALUES (?, ?)'
+		);
+	});
+
 	it('can find records', async () => {
 		const { repo, driver } = await mockDb();
 

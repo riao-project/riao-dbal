@@ -119,15 +119,16 @@ export class SchemaQueryRepository extends QueryRepository {
 	}
 
 	protected getPrimaryKeyResultParser(
-		result?: DatabaseRecord
-	): undefined | string {
-		return result?.[this.columnNameColumn];
+		results: DatabaseRecord[]
+	): undefined | string | string[] {
+		const names = results.map((result) => result[this.columnNameColumn]);
+		return names.length > 1 ? names : names[0];
 	}
 
 	protected async getPrimaryKeyQuery(
 		table: string
-	): Promise<null | DatabaseRecord> {
-		return await this.findOne({
+	): Promise<DatabaseRecord[]> {
+		return await this.find({
 			table: this.columnsTable,
 			columns: [this.columnNameColumn],
 			where: {
@@ -135,15 +136,16 @@ export class SchemaQueryRepository extends QueryRepository {
 				[this.tableNameColumn]: table,
 				COLUMN_KEY: 'PRI',
 			},
+			orderBy: { [this.columnPositionColumn]: 'ASC' },
 		});
 	}
 
 	public async getPrimaryKeyName(options: {
 		table: string;
-	}): Promise<undefined | string> {
+	}): Promise<undefined | string | string[]> {
 		const result = await this.getPrimaryKeyQuery(options.table);
 
-		return this.getPrimaryKeyResultParser(result ?? undefined);
+		return this.getPrimaryKeyResultParser(result);
 	}
 
 	protected async getColumnsQuery(table: string): Promise<DatabaseRecord[]> {
@@ -160,20 +162,22 @@ export class SchemaQueryRepository extends QueryRepository {
 
 	protected getColumnsResultParser(options: {
 		records: DatabaseRecord[];
-		primaryKey?: string;
+		primaryKey?: string | string[];
 	}): ColumnOptions[] {
 		return options.records.map((column) => ({
 			name: column[this.columnNameColumn],
 			type: column[this.columnTypeColumn]
 				.toUpperCase()
 				.replace('CHARACTER VARYING', 'VARCHAR'),
-			primaryKey: column[this.columnNameColumn] === options.primaryKey,
+			primaryKey: Array.isArray(options.primaryKey)
+				? options.primaryKey.includes(column[this.columnNameColumn])
+				: column[this.columnNameColumn] === options.primaryKey,
 		}));
 	}
 
 	public async getColumns(options: {
 		table: string;
-		primaryKey?: string;
+		primaryKey?: string | string[];
 	}): Promise<ColumnOptions[]> {
 		const primaryKey =
 			options.primaryKey ??
