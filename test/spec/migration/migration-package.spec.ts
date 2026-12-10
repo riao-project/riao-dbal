@@ -6,6 +6,7 @@ import {
 	MigrationPackage,
 	PackagedMigrations,
 } from '../../../src/migration';
+import { MigrationRecord } from '../../../src/migration/migration-record';
 import { TestDatabaseDriver } from '../../../test/util/driver';
 import { ColumnType } from '../../../src/column';
 
@@ -405,6 +406,11 @@ describe('MigrationPackage', () => {
 
 	it('handles package migration rollback', async () => {
 		await (db.driver as TestDatabaseDriver).resetTestCapture();
+		const repo = db.getQueryRepository<MigrationRecord>();
+		spyOn(repo, 'find').and.resolveTo([
+			{ name: '001-rollback-migration' },
+		] as MigrationRecord[]);
+		spyOn(db, 'getQueryRepository').and.returnValue(repo);
 
 		const logged: string[] = [];
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -448,10 +454,11 @@ describe('MigrationPackage', () => {
 		await runner.run(migrations, log, 'down');
 
 		const logStr = logged.join('');
-		expect(logStr).toContain('All migrations have already run');
+		expect(logStr).toContain('DOWN | 001-rollback-migration');
+		expect(logStr).not.toContain('No migrations to roll back');
 
 		const sql = (db.driver as TestDatabaseDriver).capturedSql;
-		expect(sql).not.toContain('DROP TABLE "rollback_tbl"');
+		expect(sql).toContain('DROP TABLE "rollback_tbl"');
 	});
 
 	it('provides correct package metadata', async () => {

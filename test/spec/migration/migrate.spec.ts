@@ -1,6 +1,7 @@
 import 'jasmine';
 import { TestDatabase } from '../../util/database';
 import { Migration, MigrationRunner } from '../../../src/migration';
+import { MigrationRecord } from '../../../src/migration/migration-record';
 import { TestDatabaseDriver } from '../../../test/util/driver';
 
 function getRiaoMigrationSql() {
@@ -75,11 +76,26 @@ describe('Migrate', () => {
 	it('can run migrations down', async () => {
 		const logged: string[] = [];
 		const log = (...args: any[]) => logged.push(args.join(''));
+		const repo = db.getQueryRepository<MigrationRecord>();
+		spyOn(repo, 'find').and.resolveTo([
+			{ name: '123-sample-migration' },
+		] as MigrationRecord[]);
+		spyOn(db, 'getQueryRepository').and.returnValue(repo);
 
 		await runner.run('test/sample-migrations', log, 'down');
 
 		expect((db.driver as TestDatabaseDriver).capturedSql).toEqual(
-			getRiaoMigrationSql()
+			getRiaoMigrationSql().replace(
+				'; SELECT "name" FROM "riao_migration" ' +
+					'WHERE ("package" IS NULL)',
+				''
+			) +
+				'; DROP TABLE "sample"; ' +
+				'DELETE FROM "riao_migration" WHERE ' +
+				'("name" = ? AND "package" IS NULL); ' +
+				'SELECT "TABLE_NAME", "TABLE_TYPE" ' +
+				'FROM "information_schema"."tables" ' +
+				'WHERE ("TABLE_SCHEMA" = ?)'
 		);
 
 		expect((db.driver as TestDatabaseDriver).capturedParams).toEqual([
@@ -88,10 +104,27 @@ describe('Migrate', () => {
 			'PRI',
 			undefined,
 			'riao_migration',
+			'123-sample-migration',
+			undefined,
 		]);
 
 		expect(logged.join('')).toEqual(
-			'[test]\tAll migrations have already run'
+			'[test]\tDiscovered 1 pending migrations in this direction.' +
+				'[test]\tRunning 1 migrations...' +
+				'[test]\tDOWN | 123-sample-migration' +
+				'[test]\tRebuilding Schema...' +
+				'[test]\tMigrations Complete!'
+		);
+	});
+
+	it('reports when there are no migrations to roll back', async () => {
+		const logged: string[] = [];
+		const log = (...args: any[]) => logged.push(args.join(''));
+
+		await runner.run('test/sample-migrations', log, 'down');
+
+		expect(logged.join('')).toEqual(
+			'[test]\tNo migrations to roll back'
 		);
 	});
 
