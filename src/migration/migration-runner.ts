@@ -109,11 +109,26 @@ export class MigrationRunner {
 			);
 		}
 		else {
-			migrationsToRun = alreadyRanNames.reverse();
+			migrationsToRun = [];
+
+			for (const migrationName of migrationNames.slice().reverse()) {
+				const migration = migrations[migrationName];
+
+				if (
+					migration instanceof MigrationPackage ||
+					alreadyRanNames.includes(migrationName)
+				) {
+					migrationsToRun.push(migrationName);
+				}
+			}
 		}
 
 		if (!migrationsToRun.length) {
-			log('All migrations have already run');
+			log(
+				direction === 'up'
+					? 'All migrations have already run'
+					: 'No migrations to roll back'
+			);
 
 			return;
 		}
