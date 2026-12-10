@@ -1,6 +1,6 @@
 {
 	"name": "@riao/dbal",
-	"version": "4.0.0",
+	"version": "4.0.1",
 	"description": "riao database",
 	"private": "true",
 	"typescript-template": {
