@@ -12,7 +12,8 @@ function getRiaoMigrationSql() {
 		'PRIMARY KEY ("id")); ' +
 		'SELECT "COLUMN_NAME" FROM "information_schema"."columns" ' +
 		'WHERE ("TABLE_SCHEMA" = ? AND "TABLE_NAME" = ? AND ' +
-		'"COLUMN_KEY" = ?) LIMIT 1; SELECT "COLUMN_NAME", ' +
+		'"COLUMN_KEY" = ?) ORDER BY "ORDINAL_POSITION" ASC; ' +
+		'SELECT "COLUMN_NAME", ' +
 		'"DATA_TYPE" FROM "information_schema"."columns" ' +
 		'WHERE ("TABLE_SCHEMA" = ? AND "TABLE_NAME" = ?) ' +
 		'ORDER BY "ORDINAL_POSITION" ASC; ' +

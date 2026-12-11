@@ -7,5 +7,5 @@ export interface SchemaTable {
 
 export interface SchemaTableWithColumns extends SchemaTable {
 	columns: Record<string, ColumnOptions>;
-	primaryKey?: string;
+	primaryKey?: string | string[];
 }

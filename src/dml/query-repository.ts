@@ -63,7 +63,10 @@ export class QueryRepository<
 			this.schema &&
 			this.table in this.schema.tables
 		) {
-			this.identifiedBy = this.schema.tables[this.table].primaryKey;
+			const primaryKey = this.schema.tables[this.table].primaryKey;
+			if (typeof primaryKey === 'string') {
+				this.identifiedBy = primaryKey;
+			}
 		}
 
 		return this.identifiedBy ?? null;
@@ -238,9 +241,12 @@ export class QueryRepository<
 			);
 		}
 
+		const schemaPrimaryKey = this.schema?.tables[table]?.primaryKey;
 		insertOptions.primaryKey =
 			insertOptions.primaryKey ||
-			this.schema?.tables[table]?.primaryKey ||
+			(typeof schemaPrimaryKey === 'string'
+				? schemaPrimaryKey
+				: undefined) ||
 			this.identifiedBy;
 
 		if (!insertOptions.primaryKey && !insertOptions.ignoreReturnId) {
