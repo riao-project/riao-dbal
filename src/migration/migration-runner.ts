@@ -57,8 +57,8 @@ export class MigrationRunner {
 
 		// eslint-disable-next-line no-console
 		const optionsLog = options.log || console.log;
-		const log = (...args: any[]): void => {
-			optionsLog(`[${name}]\t`, ...args);
+		const log = (...args: string[]): void => {
+			optionsLog(`[${name}]\t${args.join('')}`);
 		};
 
 		const direction = options.direction || 'up';
@@ -133,26 +133,32 @@ export class MigrationRunner {
 			return;
 		}
 
-		log(
-			`Discovered ${migrationsToRun.length} ` +
-				'pending migrations in this direction.'
-		);
+		const pendingCount = migrationsToRun.length;
 
 		if (steps !== undefined) {
 			migrationsToRun = migrationsToRun.slice(0, steps);
 		}
 
-		log(`Running ${migrationsToRun.length} migrations...`);
+		const count = migrationsToRun.length;
+		const migrationLabel = count === 1 ? 'migration' : 'migrations';
+		const pendingLabel = pendingCount === 1 ? 'migration' : 'migrations';
+		log(
+			count < pendingCount
+				? `Running ${count} of ${pendingCount} ` +
+						`pending ${pendingLabel}...`
+				: `Running ${count} ${migrationLabel}...`
+		);
 
 		// Run each migration
 		for (const name of migrationsToRun) {
 			// Run the migration
-			log(direction.toLocaleUpperCase() + ' | ', name);
+			log('  ', direction.toLocaleUpperCase() + ' | ', name);
 
 			const migration: Migration | MigrationPackage = migrations[name];
 
 			if (migration instanceof MigrationPackage) {
 				log(
+					'    ',
 					'Importing packaged migrations for ' +
 						migration.name +
 						'...'
@@ -173,6 +179,7 @@ export class MigrationRunner {
 					steps: undefined,
 					migrations: PackagedMigrations,
 					package: migration.package,
+					log: (...args) => log('    ', ...args),
 				});
 
 				continue;
