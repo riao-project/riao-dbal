@@ -14,7 +14,7 @@ These are recommended conventions for applications using @riao/dbal.
 | Junction table | snake_case | Plural | - | `user_roles` | |
 | Timestamps | snake_case | Singular | - | `created_at`, `archived_at` | |
 | Model | PascalCase | Singular | `user.ts` | `User` | |
-| Query Repository | camelCase | Singular | `user-repo.ts` | `userRepo` | |
+| Query Repository | camelCase | Singular | `user.ts` | `userRepo` | |
 | Seed | PascalCase | Plural | `seed-demo-users.ts` | `SeedDemoUsers` | |
 
 ## Example
