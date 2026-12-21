@@ -74,8 +74,6 @@ describe('MigrationPackage', () => {
 			'[test]\t    Importing packaged migrations for simple-package...',
 			'[test]\t    [simple]\tRunning 1 migration...',
 			'[test]\t    [simple]\t  UP | 001-package-migration',
-			'[test]\t    [simple]\tRebuilding Schema...',
-			'[test]\t    [simple]\tMigrations Complete!',
 			'[test]\tRebuilding Schema...',
 			'[test]\tMigrations Complete!',
 		]);
@@ -343,8 +341,6 @@ describe('MigrationPackage', () => {
 			'[test]\t    Importing packaged migrations for mixed-package...',
 			'[test]\t    [mixed]\tRunning 1 migration...',
 			'[test]\t    [mixed]\t  UP | 001-package-migration',
-			'[test]\t    [mixed]\tRebuilding Schema...',
-			'[test]\t    [mixed]\tMigrations Complete!',
 			'[test]\t  UP | 003-another-user-migration',
 			'[test]\tRebuilding Schema...',
 			'[test]\tMigrations Complete!',
@@ -438,6 +434,7 @@ describe('MigrationPackage', () => {
 		const logged: string[] = [];
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		const log = (...args: any[]) => logged.push(args.join(''));
+		const buildSchema = spyOn(db, 'buildSchema').and.callThrough();
 
 		class RollbackPackage extends MigrationPackage {
 			public name = 'rollback-package';
@@ -479,9 +476,62 @@ describe('MigrationPackage', () => {
 		const logStr = logged.join('');
 		expect(logStr).toContain('DOWN | 001-rollback-migration');
 		expect(logStr).not.toContain('No migrations to roll back');
+		expect(buildSchema).toHaveBeenCalledTimes(1);
+		expect(logged.slice(-2)).toEqual([
+			'[test]\tRebuilding Schema...',
+			'[test]\tMigrations Complete!',
+		]);
 
 		const sql = (db.driver as TestDatabaseDriver).capturedSql;
 		expect(sql).toContain('DROP TABLE "rollback_tbl"');
+	});
+
+	it('rebuilds the schema for a directly requested package', async () => {
+		const logged: string[] = [];
+		const log = (...args: unknown[]) => logged.push(args.join(''));
+		const buildSchema = spyOn(db, 'buildSchema').and.callThrough();
+
+		await runner.runWithOptions({
+			migrations: { '001-direct': new Migration(db) },
+			package: 'direct',
+			log,
+		});
+
+		expect(buildSchema).toHaveBeenCalledTimes(1);
+		expect(logged.slice(-2)).toEqual([
+			'[direct]\tRebuilding Schema...',
+			'[direct]\tMigrations Complete!',
+		]);
+	});
+
+	it('does not report completion when a package fails', async () => {
+		const logged: string[] = [];
+		const log = (...args: unknown[]) => logged.push(args.join(''));
+		const buildSchema = spyOn(db, 'buildSchema').and.callThrough();
+		const error = new Error('package migration failed');
+
+		class FailingPackage extends MigrationPackage {
+			public name = 'failing-package';
+			public package = 'failing';
+
+			public async getMigrations(): Promise<PackagedMigrations> {
+				return {
+					'001-failing': class extends Migration {
+						async up() {
+							throw error;
+						}
+					} as typeof Migration,
+				};
+			}
+		}
+
+		await expectAsync(
+			runner.run({ '001-package': new FailingPackage() }, log)
+		).toBeRejectedWith(error);
+
+		expect(buildSchema).not.toHaveBeenCalled();
+		expect(logged.join('')).not.toContain('Rebuilding Schema');
+		expect(logged.join('')).not.toContain('Migrations Complete!');
 	});
 
 	it('provides correct package metadata', async () => {
@@ -546,6 +596,7 @@ describe('MigrationPackage', () => {
 		const logged: string[] = [];
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		const log = (...args: any[]) => logged.push(args.join(''));
+		const buildSchema = spyOn(db, 'buildSchema').and.callThrough();
 
 		class PackageVariant1 extends MigrationPackage {
 			public name = 'variant-package';
@@ -628,6 +679,17 @@ describe('MigrationPackage', () => {
 		const var1Idx = logStr.indexOf('UP | 001-variant1-migration');
 		const var2Idx = logStr.indexOf('UP | 001-variant2-migration');
 		expect(var1Idx).toBeLessThan(var2Idx);
+		expect(buildSchema).toHaveBeenCalledTimes(1);
+		expect(
+			logged.filter((line) => line.includes('Rebuilding Schema'))
+		).toEqual(['[test]\tRebuilding Schema...']);
+		expect(
+			logged.filter((line) => line.includes('Migrations Complete!'))
+		).toEqual(['[test]\tMigrations Complete!']);
+		expect(logged.slice(-2)).toEqual([
+			'[test]\tRebuilding Schema...',
+			'[test]\tMigrations Complete!',
+		]);
 
 		const sql = (db.driver as TestDatabaseDriver).capturedSql;
 		expect(sql).toContain('v1_tbl');

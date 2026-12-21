@@ -9,6 +9,14 @@ import { MigrationRecord } from './migration-record';
 import { MigrationPackage } from './migration-package';
 import { AddMigrationPackageColumn } from './migrations/002-add-migration-package-column';
 
+interface MigrationRunnerOptions {
+	migrations?: string | Record<string, Migration | MigrationPackage>;
+	log?: (...args: any[]) => void;
+	direction?: 'up' | 'down';
+	steps?: number;
+	package?: string;
+}
+
 /**
  * Runs migrations
  */
@@ -45,13 +53,16 @@ export class MigrationRunner {
 		});
 	}
 
-	public async runWithOptions(options: {
-		migrations?: string | Record<string, Migration | MigrationPackage>;
-		log?: (...args: any[]) => void;
-		direction?: 'up' | 'down';
-		steps?: number;
-		package?: string;
-	}): Promise<void> {
+	public async runWithOptions(
+		options: MigrationRunnerOptions
+	): Promise<void> {
+		return await this.runMigrations(options);
+	}
+
+	protected async runMigrations(
+		options: MigrationRunnerOptions,
+		isRoot = true
+	): Promise<void> {
 		const name = options.package || this.db.name || 'database';
 		let migrations = options.migrations || this.db.getMigrationsDirectory();
 
@@ -174,13 +185,16 @@ export class MigrationRunner {
 					return obj;
 				}, {} as Record<string, Migration>);
 
-				await this.runWithOptions({
-					...options,
-					steps: undefined,
-					migrations: PackagedMigrations,
-					package: migration.package,
-					log: (...args) => log('    ', ...args),
-				});
+				await this.runMigrations(
+					{
+						...options,
+						steps: undefined,
+						migrations: PackagedMigrations,
+						package: migration.package,
+						log: (...args) => log('    ', ...args),
+					},
+					false
+				);
 
 				continue;
 			}
@@ -202,11 +216,13 @@ export class MigrationRunner {
 			}
 		}
 
-		log('Rebuilding Schema...');
+		if (isRoot) {
+			log('Rebuilding Schema...');
 
-		await this.db.buildSchema();
+			await this.db.buildSchema();
 
-		log('Migrations Complete!');
+			log('Migrations Complete!');
+		}
 	}
 
 	protected getMigrationName(filename: string): string {
