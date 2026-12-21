@@ -32,7 +32,7 @@ export class QueryRepository<
 > extends Repository {
 	protected schema?: Schema;
 	protected table?: string;
-	protected identifiedBy?: string;
+	protected identifiedBy?: string = 'id';
 	protected queryBuilderType: typeof DatabaseQueryBuilder;
 
 	public constructor(options: QueryRepositoryOptions) {

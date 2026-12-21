@@ -17,7 +17,6 @@ async function mockDb(): Promise<{
 	return {
 		userRepo: db.getQueryRepository<User>({
 			table: 'user',
-			identifiedBy: 'id',
 		}),
 		driver: db.driver,
 	};
