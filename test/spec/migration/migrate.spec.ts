@@ -65,9 +65,8 @@ describe('Migrate', () => {
 		]);
 
 		expect(logged.join('')).toEqual(
-			'[test]\tDiscovered 1 pending migrations in this direction.' +
-				'[test]\tRunning 1 migrations...' +
-				'[test]\tUP | 123-sample-migration' +
+			'[test]\tRunning 1 migration...' +
+				'[test]\t  UP | 123-sample-migration' +
 				'[test]\tRebuilding Schema...' +
 				'[test]\tMigrations Complete!'
 		);
@@ -109,12 +108,65 @@ describe('Migrate', () => {
 		]);
 
 		expect(logged.join('')).toEqual(
-			'[test]\tDiscovered 1 pending migrations in this direction.' +
-				'[test]\tRunning 1 migrations...' +
-				'[test]\tDOWN | 123-sample-migration' +
+			'[test]\tRunning 1 migration...' +
+				'[test]\t  DOWN | 123-sample-migration' +
 				'[test]\tRebuilding Schema...' +
 				'[test]\tMigrations Complete!'
 		);
+	});
+
+	it('reports migrations selected by a step limit', async () => {
+		const logged: string[] = [];
+		const log = (...args: unknown[]) => logged.push(args.join(''));
+		const migrations = {
+			'001-first': new Migration(db),
+			'002-second': new Migration(db),
+			'003-third': new Migration(db),
+		};
+
+		await runner.run(migrations, log, 'up', 2);
+
+		expect(logged).toEqual([
+			'[test]\tRunning 2 of 3 pending migrations...',
+			'[test]\t  UP | 001-first',
+			'[test]\t  UP | 002-second',
+			'[test]\tRebuilding Schema...',
+			'[test]\tMigrations Complete!',
+		]);
+	});
+
+	it('reports plural migrations without a discovery message', async () => {
+		const logged: string[] = [];
+		const log = (...args: unknown[]) => logged.push(args.join(''));
+
+		await runner.run(
+			{
+				'001-first': new Migration(db),
+				'002-second': new Migration(db),
+			},
+			log
+		);
+
+		expect(logged[0]).toBe('[test]\tRunning 2 migrations...');
+		expect(logged[1]).toBe('[test]\t  UP | 001-first');
+	});
+
+	it('reports a zero step limit without running migrations', async () => {
+		const logged: string[] = [];
+		const log = (...args: unknown[]) => logged.push(args.join(''));
+
+		await runner.run(
+			{ '001-first': new Migration(db) },
+			log,
+			'up',
+			0
+		);
+
+		expect(logged).toEqual([
+			'[test]\tRunning 0 of 1 pending migration...',
+			'[test]\tRebuilding Schema...',
+			'[test]\tMigrations Complete!',
+		]);
 	});
 
 	it('reports when there are no migrations to roll back', async () => {

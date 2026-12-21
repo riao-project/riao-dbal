@@ -27,8 +27,7 @@ describe('MigrationPackage', () => {
 
 	it('can run a single migration package', async () => {
 		const logged: string[] = [];
-		// eslint-disable-next-line @typescript-eslint/no-explicit-any
-		const log = (...args: any[]) => logged.push(args.join(''));
+		const log = (...args: unknown[]) => logged.push(args.join(' '));
 
 		// Create a simple package
 		class SimplePackage extends MigrationPackage {
@@ -69,6 +68,17 @@ describe('MigrationPackage', () => {
 		await runner.run(migrations, log);
 
 		const logStr = logged.join('');
+		expect(logged).toEqual([
+			'[test]\tRunning 1 migration...',
+			'[test]\t  UP | package-001',
+			'[test]\t    Importing packaged migrations for simple-package...',
+			'[test]\t    [simple]\tRunning 1 migration...',
+			'[test]\t    [simple]\t  UP | 001-package-migration',
+			'[test]\t    [simple]\tRebuilding Schema...',
+			'[test]\t    [simple]\tMigrations Complete!',
+			'[test]\tRebuilding Schema...',
+			'[test]\tMigrations Complete!',
+		]);
 		expect(logStr).toContain(
 			'Importing packaged migrations for simple-package'
 		);
@@ -326,6 +336,19 @@ describe('MigrationPackage', () => {
 		await runner.run(migrations, log);
 
 		const logStr = logged.join('');
+		expect(logged).toEqual([
+			'[test]\tRunning 3 migrations...',
+			'[test]\t  UP | 001-user-migration',
+			'[test]\t  UP | 002-package',
+			'[test]\t    Importing packaged migrations for mixed-package...',
+			'[test]\t    [mixed]\tRunning 1 migration...',
+			'[test]\t    [mixed]\t  UP | 001-package-migration',
+			'[test]\t    [mixed]\tRebuilding Schema...',
+			'[test]\t    [mixed]\tMigrations Complete!',
+			'[test]\t  UP | 003-another-user-migration',
+			'[test]\tRebuilding Schema...',
+			'[test]\tMigrations Complete!',
+		]);
 		expect(logStr).toContain(
 			'Importing packaged migrations for mixed-package'
 		);
