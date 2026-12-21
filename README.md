@@ -124,7 +124,7 @@ await userRepo.insertOne({
 });
 
 // Find records
-const users = const results = await userRepo.find({
+const users = await userRepo.find({
     where: {
         email: 'john@example.com'
     }
