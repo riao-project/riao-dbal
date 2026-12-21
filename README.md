@@ -89,7 +89,7 @@ Run your migrations with
 
 ### Creating Repositories
 
-`src/users/user-repository.ts`
+`src/users/user.ts`
 ```typescript
 import { maindb } from '../../database/main';
 
@@ -104,7 +104,7 @@ export interface User {
 }
 
 
-export const users = maindb.getQueryRepository<User>({
+export const userRepo = maindb.getQueryRepository<User>({
 	table: 'users'
 });
 ```
@@ -116,7 +116,7 @@ export const users = maindb.getQueryRepository<User>({
 ```typescript
 
 // Insert a record
-await users.insertOne({
+await userRepo.insertOne({
 	record: {
 		username: 'John Doe',
 		email: 'john@example.com'
@@ -124,7 +124,7 @@ await users.insertOne({
 });
 
 // Find records
-const results = await users.find({
+const users = const results = await userRepo.find({
     where: {
         email: 'john@example.com'
     }
@@ -136,6 +136,8 @@ const results = await users.find({
 ## Documentation
 
 For detailed documentation, please [read the docs](https://stateless-studio.atlassian.net/wiki/spaces/Riao/pages/295404/Docs)!
+
+- [Naming conventions for consumers](docs/guides/naming-conventions.md)
 
 ### Reference docs
 
