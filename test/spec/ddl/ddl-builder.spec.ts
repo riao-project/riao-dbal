@@ -116,7 +116,7 @@ describe('DDL Builder', () => {
 
 			expect(sql).toEqual(
 				'CREATE TABLE "user" ("created_at" TEXT ' +
-					'DEFAULT \'Hello World!\')'
+					"DEFAULT 'Hello World!')"
 			);
 		});
 
@@ -129,7 +129,7 @@ describe('DDL Builder', () => {
 							name: 'note',
 							type: ColumnType.TEXT,
 							default:
-								'It\'s a test string with \'single\' and ' +
+								"It's a test string with 'single' and " +
 								'"double" quotes and \\ backslash.',
 						},
 					],
@@ -138,7 +138,7 @@ describe('DDL Builder', () => {
 
 			expect(sql).toEqual(
 				'CREATE TABLE "user" ("note" TEXT ' +
-					'DEFAULT \'It\\\'s a test string with \\\'single\\\' ' +
+					"DEFAULT 'It\\'s a test string with \\'single\\' " +
 					'and \\"double\\" quotes and \\\\ backslash.\')'
 			);
 		});
@@ -261,6 +261,22 @@ describe('DDL Builder', () => {
 			);
 		});
 
+		it('can create a JSON column', () => {
+			const { sql } = new DataDefinitionBuilder()
+				.createTable({
+					name: 'user',
+					columns: [
+						{
+							name: 'data',
+							type: ColumnType.JSON,
+						},
+					],
+				})
+				.toDatabaseQuery();
+
+			expect(sql).toEqual('CREATE TABLE "user" ("data" JSON)');
+		});
+
 		it('can create decimal column', () => {
 			const { sql } = new DataDefinitionBuilder()
 				.createTable({
@@ -377,7 +393,7 @@ describe('DDL Builder', () => {
 				.toDatabaseQuery();
 
 			expect(sql).toEqual(
-				'CREATE USER myuser WITH PASSWORD \'password1234\''
+				"CREATE USER myuser WITH PASSWORD 'password1234'"
 			);
 		});
 	});
