@@ -1,6 +1,6 @@
 import 'jasmine';
 import { User } from '../../sample-models/user';
-import { QueryRepository } from '../../../src';
+import { DatabaseQueryBuilder, QueryRepository } from '../../../src';
 import { times } from '../../../src/expression';
 import { TestDatabase } from '../../util/database';
 import { TestDatabaseDriver } from '../../util/driver';
@@ -186,6 +186,56 @@ describe('Query Repository', () => {
 		);
 
 		expect(driver.capturedParams).toEqual([1]);
+	});
+
+	it('suppresses the default return ID when inserting one record', async () => {
+		const { repo, driver } = await mockDb();
+		const output = spyOn(DatabaseQueryBuilder.prototype, 'insertOutput');
+		const returning = spyOn(
+			DatabaseQueryBuilder.prototype,
+			'insertReturning'
+		);
+		driver.returnValue = [{ id: 1 }];
+
+		const result = await repo.insertOne({
+			table: 'user',
+			record: { id: 1 },
+			ignoreReturnId: true,
+		});
+
+		expect(output).not.toHaveBeenCalled();
+		expect(returning).not.toHaveBeenCalled();
+		expect(result).toEqual({});
+	});
+
+	it('suppresses an explicit return ID when inserting one record', async () => {
+		const { repo } = await mockDb();
+		const output = spyOn(DatabaseQueryBuilder.prototype, 'insertOutput');
+
+		const result = await repo.insertOne({
+			table: 'user',
+			record: { id: 1 },
+			primaryKey: 'id',
+			ignoreReturnId: true,
+		});
+
+		expect(output).not.toHaveBeenCalled();
+		expect(result).toEqual({});
+	});
+
+	it('can return the default ID when inserting one record', async () => {
+		const { repo, driver } = await mockDb();
+		const output = spyOn(DatabaseQueryBuilder.prototype, 'insertOutput')
+			.and.callThrough();
+		driver.returnValue = [{ id: 1 }];
+
+		const result = await repo.insertOne({
+			table: 'user',
+			record: { id: 1 },
+		});
+
+		expect(output).toHaveBeenCalledOnceWith('id');
+		expect(result).toEqual({ id: 1 });
 	});
 
 	it('can insert records', async () => {
