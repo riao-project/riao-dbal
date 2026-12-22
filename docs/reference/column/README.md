@@ -299,6 +299,14 @@ Stores binary data as a `Buffer` or string. No type-specific options are require
 const payload = { name: 'payload', type: ColumnType.BLOB };
 ```
 
+### `ColumnType.JSON`
+
+Stores JSON-serialized data.
+
+```ts
+const metadata = { name: 'metadata', type: ColumnType.JSON };
+```
+
 ## Example: timestamp with default
 
 ```ts
