@@ -238,12 +238,13 @@ export class QueryRepository<
 			);
 		}
 
-		insertOptions.primaryKey =
-			insertOptions.primaryKey ||
-			this.schema?.tables[table]?.primaryKey ||
-			this.identifiedBy;
+		const primaryKey = insertOptions.ignoreReturnId
+			? undefined
+			: insertOptions.primaryKey ||
+				this.schema?.tables[table]?.primaryKey ||
+				this.identifiedBy;
 
-		if (!insertOptions.primaryKey && !insertOptions.ignoreReturnId) {
+		if (!primaryKey && !insertOptions.ignoreReturnId) {
 			throw new Error(
 				'insertOne() cannot determine PK to return. Pass a primaryKey argument or ignoreReturnId: true to suppress this safety. https://github.com/riao-project/riao-dbal/issues/4'
 			);
@@ -253,13 +254,14 @@ export class QueryRepository<
 			.insert({
 				table,
 				...insertOptions,
+				primaryKey,
 				records: insertOptions.record,
 			})
 			.toDatabaseQuery();
 
 		const { results } = await this.query(query);
 
-		if (insertOptions.primaryKey && Array.isArray(results)) {
+		if (primaryKey && Array.isArray(results)) {
 			return <any>results[0];
 		}
 		else {
